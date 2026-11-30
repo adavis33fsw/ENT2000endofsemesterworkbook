@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ENT2000 VentureLab: Interactive Entrepreneurship Simulator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons CDN -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#0d9488',
+                            600: '#0f766e',
+                            700: '#115e59',
+                            800: '#134e4a',
+                            900: '#042f2e',
+                        },
+                        amber: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .pillar-badge-desirability { background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .pillar-badge-feasibility { background-color: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+        .pillar-badge-viability { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        
+        .tab-active {
+            border-left: 4px solid #0d9488;
+            background-color: #f0fdfa;
+            color: #0f766e;
+            font-weight: 600;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { font-size: 11pt; color: black; background: white; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased flex h-screen overflow-hidden">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="w-80 bg-white border-r border-slate-200 flex flex-col justify-between flex-shrink-0 z-20 no-print">
+        <!-- Logo & Header -->
+        <div>
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-700 flex items-center justify-center text-white shadow-md shadow-teal-500/20">
+                        <i class="ph-bold ph-rocket-launch text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold text-slate-900 tracking-tight leading-tight">ENT2000 VentureLab</h1>
+                        <p class="text-xs text-slate-500 font-medium">Textbook Interactive Simulator</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Venture Quick Info -->
+            <div class="px-5 py-3 bg-slate-50/80 border-b border-slate-100">
+                <div class="flex items-center justify-between text-xs mb-1">
+                    <span class="text-slate-500 font-medium uppercase tracking-wider text-[10px]">Active Venture</span>
+                    <span id="ventureSyncStatus" class="inline-flex items-center gap-1 text-emerald-600 font-medium">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Saved
+                    </span>
+                </div>
+                <input type="text" id="ventureNameInput" placeholder="Enter Venture Name..." class="w-full text-sm font-bold text-slate-800 bg-transparent border-0 border-b border-transparent focus:border-teal-500 focus:ring-0 p-0 transition-colors" />
+            </div>
+
+            <!-- Module Tabs -->
+            <div class="p-3 overflow-y-auto max-h-[calc(100vh-280px)] space-y-1" id="navTabsContainer">
+                <p class="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Foundation & Mindset</p>
+                <button onclick="switchModule(0)" id="nav-btn-0" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all text-left tab-active">
+                    <i class="ph ph-compass text-lg text-teal-600"></i>
+                    <span class="truncate">1. Opportunity & Mindset</span>
+                </button>
+
+                <p class="px-3 pt-3 pb-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Block 1: Customer Alignment</p>
+                <button onclick="switchModule(1)" id="nav-btn-1" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all text-left">
+                    <i class="ph ph-user-focus text-lg"></i>
+                    <span class="truncate">2. Personas & Segmentation</span>
+                </button>
+                <button onclick="switchModule(2)" id="nav-btn-2" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all text-left">
+                    <i class="ph ph-path text-lg"></i>
+                    <span class="truncate">3. Customer Journey Mapping</span>
+                </button>
+
+                <p class="px-3 pt-3 pb-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Block 2 & 3: Prototyping & UX</p>
+                <button onclick="switchModule(3)" id="nav-btn-3" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all text-left">
+                    <i class="ph ph-device-mobile text-lg"></i>
+                    <span class="truncate">4. Experience & Function Proto</span>
+                </button>
+                <button onclick="switchModule(4)" id="nav-btn-4" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all text-left">
+                    <i class="ph ph-flask text-lg"></i>
+                    <span class="truncate">5. Alpha Testing & Customer VoC</span>
+                </button>
+
+                <p class="px-3 pt-3 pb-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Block 4 & 5: Viability & Ecosystem</p>
+                <button onclick="switchModule(5)" id="nav-btn-5" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all text-left">
+                    <i class="ph ph-grid-four text-lg"></i>
+                    <span class="truncate">6. Business Model Canvas (BMC)</span>
+                </button>
+                <button onclick="switchModule(6)" id="nav-btn-6" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all text-left">
+                    <i class="ph ph-share-network text-lg"></i>
+                    <span class="truncate">7. Ecosystem & Stakeholder Map</span>
+                </button>
+
+                <p class="px-3 pt-3 pb-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Culmination</p>
+                <button onclick="switchModule(7)" id="nav-btn-7" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all text-left">
+                    <i class="ph ph-presentation-chart text-lg text-amber-500"></i>
+                    <span class="font-semibold text-amber-700">8. Final Pitch Synthesizer</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Footer & Export -->
+        <div class="p-4 border-t border-slate-200 bg-slate-50">
+            <div class="flex items-center justify-between text-xs text-slate-600 font-medium mb-1.5">
+                <span>Venture Maturity</span>
+                <span id="overallProgressText" class="font-bold text-teal-700">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-3">
+                <div id="overallProgressBar" class="h-full bg-teal-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="exportDataJSON()" class="flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-100 transition-all">
+                    <i class="ph ph-download-simple"></i> Backup JSON
+                </button>
+                <label class="flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-100 transition-all cursor-pointer">
+                    <i class="ph ph-upload-simple"></i> Load JSON
+                    <input type="file" id="jsonUploadInput" class="hidden" accept=".json" onchange="importDataJSON(event)" />
+                </label>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden bg-slate-50">
+        <!-- Top Navigation Bar -->
+        <header class="h-16 bg-white border-b border-slate-200 px-8 flex items-center justify-between flex-shrink-0 z-10 no-print">
+            <div class="flex items-center gap-3">
+                <span id="headerModuleBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider pillar-badge-desirability">Desirability Pillar</span>
+                <h2 id="headerModuleTitle" class="text-lg font-bold text-slate-800">Module 1: Opportunity Recognition & Mindset</h2>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="triggerPrintSummary()" class="flex items-center gap-2 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors">
+                    <i class="ph ph-printer text-base"></i> Print / Save PDF
+                </button>
+                <button onclick="switchModule(7)" class="flex items-center gap-2 px-3.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg shadow-sm shadow-teal-600/30 transition-all">
+                    <i class="ph ph-sparkle text-base"></i> View Pitch Synthesis
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Content Canvas -->
+        <div class="flex-1 overflow-y-auto p-8" id="moduleContainer">
+            <!-- Dynamic Module Content Injected Here by JS -->
+        </div>
+    </main>
+
+    <!-- SCRIPTS -->
+    <script>
+        // Centralized Application State aligned directly with ENT2000 Textbook Modules
+        const defaultState = {
+            ventureName: "",
+            tagline: "",
+            founderName: "",
+            studentEmail: "",
+            date: new Date().toISOString().slice(0, 10),
+            
+            // Module 1: Opportunity Recognition & Mindset
+            m1: {
+                problemStatement: "",
+                industryInfficiencies: "",
+                opportunityGap: "",
+                resourcefulnessPlan: "", // Spanx principle ($5,000 bootstrapping)
+                riskAdaptation: "" // Airbnb cereal boxes / persistence
+            },
+            
+            // Module 2: Persona & Segmentation (Block 1)
+            m2: {
+                segment1Name: "",
+                segment1Needs: "",
+                segment2Name: "",
+                segment2Needs: "",
+                primaryPersona: {
+                    name: "",
+                    role: "",
+                    demographics: "",
+                    functionalJobs: "",
+                    emotionalJobs: "",
+                    socialJobs: "",
+                    painPoints: "",
+                    gains: ""
+                },
+                antiPersona: "" // Advanced framework
+            },
+            
+            // Module 3: Customer Journey Mapping (Block 1)
+            m3: {
+                journeyStages: [
+                    { stage: "Awareness", touchpoint: "", thoughts: "", emotions: "Neutral", painPoint: "", opportunity: "" },
+                    { stage: "Consideration", touchpoint: "", thoughts: "", emotions: "Interested", painPoint: "", opportunity: "" },
+                    { stage: "Purchase / Onboarding", touchpoint: "", thoughts: "", emotions: "Excited", painPoint: "", opportunity: "" },
+                    { stage: "Usage / Retention", touchpoint: "", thoughts: "", emotions: "Satisfied", painPoint: "", opportunity: "" },
+                    { stage: "Advocacy", touchpoint: "", thoughts: "", emotions: "Delighted", painPoint: "", opportunity: "" }
+                ],
+                momentOfTruth: "",
+                futureStateVision: "" // Amazon one-click style vision
+            },
+
+            // Module 4: Prototyping (Perception vs Simulation) (Block 2)
+            m4: {
+                experienceProtoType: "Landing Page MVP", // Wizard of Oz, Concierge, Landing Page, Video Demo
+                experienceHypothesis: "",
+                experienceMetrics: "",
+                functionProtoType: "Functional Wireframe / Spec",
+                functionHypothesis: "",
+                functionMetrics: "",
+                technicalFeasibility: ""
+            },
+
+            // Module 5: Alpha Testing & Customer Voice (Block 3)
+            m5: {
+                alphaTestingMethod: "Dogfooding & Usability Sessions",
+                testParticipants: "",
+                vocCollectionStrategy: "",
+                ricePriorityFeature1: "",
+                riceScore1: 0,
+                iterationPlan: "" // Pivot or persevere logic (Slack / Glitch case)
+            },
+
+            // Module 6: Business Model Canvas & Viability (Block 2/4)
+            m6: {
+                bmc: {
+                    keyPartners: "",
+                    keyActivities: "",
+                    keyResources: "",
+                    valuePropositions: "",
+                    customerRelationships: "",
+                    channels: "",
+                    customerSegments: "",
+                    costStructure: "",
+                    revenueStreams: ""
+                },
+                unitEconomics: "",
+                tamSamSom: ""
+            },
+
+            // Module 7: Ecosystem & Stakeholder Map (Block 5)
+            m7: {
+                marketStakeholders: "",
+                regulatorsStandards: "",
+                talentSuppliers: "",
+                investorsFunders: "",
+                salienceDefinitive: "",
+                salienceDominant: "",
+                salienceDependent: "",
+                networkEffectsStrategy: "" // Shopify / Uber ecosystem model
+            },
+
+            // Module 8: Pitch Synthesis & AI Research Documentation
+            m8: {
+                desirabilitySummary: "",
+                feasibilitySummary: "",
+                viabilitySummary: "",
+                aiPrompts: [
+                    { prompt: "", insights: "", attribution: "" },
+                    { prompt: "", insights: "", attribution: "" },
+                    { prompt: "", insights: "", attribution: "" },
+                    { prompt: "", insights: "", attribution: "" },
+                    { prompt: "", insights: "", attribution: "" }
+                ],
+                apaReferences: ""
+            }
+        };
+
+        let appState = JSON.parse(localStorage.getItem('ent2000_lab_data')) || defaultState;
+        let currentModule = 0;
+
+        // Auto-save logic
+        function saveData() {
+            localStorage.setItem('ent2000_lab_data', JSON.stringify(appState));
+            const status = document.getElementById('ventureSyncStatus');
+            if (status) {
+                status.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Saved`;
+            }
+            updateProgress();
+        }
+
+        function updateProgress() {
+            let totalFields = 25;
+            let filledFields = 0;
+
+            if (appState.ventureName) filledFields++;
+            if (appState.m1.problemStatement) filledFields++;
+            if (appState.m1.opportunityGap) filledFields++;
+            if (appState.m2.primaryPersona.name) filledFields++;
+            if (appState.m2.primaryPersona.functionalJobs) filledFields++;
+            if (appState.m3.journeyStages[0].touchpoint) filledFields++;
+            if (appState.m3.momentOfTruth) filledFields++;
+            if (appState.m4.experienceHypothesis) filledFields++;
+            if (appState.m4.functionHypothesis) filledFields++;
+            if (appState.m5.testParticipants) filledFields++;
+            if (appState.m6.bmc.valuePropositions) filledFields++;
+            if (appState.m6.bmc.revenueStreams) filledFields++;
+            if (appState.m6.bmc.costStructure) filledFields++;
+            if (appState.m7.marketStakeholders) filledFields++;
+            if (appState.m7.networkEffectsStrategy) filledFields++;
+            if (appState.m8.aiPrompts[0].prompt) filledFields++;
+
+            const pct = Math.min(100, Math.round((filledFields / 16) * 100));
+            document.getElementById('overallProgressText').innerText = `${pct}%`;
+            document.getElementById('overallProgressBar').style.width = `${pct}%`;
+        }
+
+        // Export/Import JSON
+        function exportDataJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+            const downloadAnchor = document.createElement('a');
+            const safeName = (appState.ventureName || 'ENT2000_Venture').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `${safeName}_venture_lab.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    appState = JSON.parse(e.target.result);
+                    saveData();
+                    initVentureHeader();
+                    switchModule(currentModule);
+                    alert("Venture data loaded successfully!");
+                } catch (err) {
+                    alert("Invalid JSON data file.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function triggerPrintSummary() {
+            switchModule(7);
+            setTimeout(() => {
+                window.print();
+            }, 300);
+        }
+
+        // Modules Definitions
+        const modules = [
+            {
+                id: 0,
+                title: "Module 1: Opportunity Recognition & Mindset",
+                pillar: "Foundation & Mindset",
+                badgeClass: "pillar-badge-desirability",
+                render: renderModule1
+            },
+            {
+                id: 1,
+                title: "Module 2: Customer Personas & Segmentation",
+                pillar: "Desirability Pillar",
+                badgeClass: "pillar-badge-desirability",
+                render: renderModule2
+            },
+            {
+                id: 2,
+                title: "Module 3: Customer Experience Journey Mapping",
+                pillar: "Desirability Pillar",
+                badgeClass: "pillar-badge-desirability",
+                render: renderModule3
+            },
+            {
+                id: 3,
+                title: "Module 4: Value Prototyping (Perception vs. Simulation)",
+                pillar: "Feasibility Pillar",
+                badgeClass: "pillar-badge-feasibility",
+                render: renderModule4
+            },
+            {
+                id: 4,
+                title: "Module 5: Alpha Testing & Customer Voice (VoC)",
+                pillar: "Feasibility Pillar",
+                badgeClass: "pillar-badge-feasibility",
+                render: renderModule5
+            },
+            {
+                id: 5,
+                title: "Module 6: Business Model Canvas & Economic Viability",
+                pillar: "Viability Pillar",
+                badgeClass: "pillar-badge-viability",
+                render: renderModule6
+            },
+            {
+                id: 6,
+                title: "Module 7: Entrepreneurial Ecosystem & Stakeholder Dynamics",
+                pillar: "Feasibility & Viability",
+                badgeClass: "pillar-badge-feasibility",
+                render: renderModule7
+            },
+            {
+                id: 7,
+                title: "Module 8: Final Pitch Synthesizer & AI Research Dossier",
+                pillar: "Final Presentation Synthesis",
+                badgeClass: "pillar-badge-viability",
+                render: renderModule8
+            }
+        ];
+
+        function switchModule(index) {
+            currentModule = index;
+            const mod = modules[index];
+
+            // Update Tab styles
+            for (let i = 0; i <= 7; i++) {
+                const btn = document.getElementById(`nav-btn-${i}`);
+                if (btn) {
+                    if (i === index) {
+                        btn.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-teal-800 bg-teal-50 font-semibold border-l-4 border-teal-600 transition-all text-left";
+                    } else {
+                        btn.className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all text-left";
+                    }
+                }
+            }
+
+            // Update Header
+            document.getElementById('headerModuleTitle').innerText = mod.title;
+            const badge = document.getElementById('headerModuleBadge');
+            badge.innerText = mod.pillar;
+            badge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${mod.badgeClass}`;
+
+            // Render Body
+            const container = document.getElementById('moduleContainer');
+            container.innerHTML = mod.render();
+            attachModuleEvents();
+            updateProgress();
+        }
+
+        // ==========================================
+        // MODULE RENDERING FUNCTIONS
+        // ==========================================
+
+        // MODULE 1: Opportunity & Mindset
+        function renderModule1() {
+            return `
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Textbook Anchor Card -->
+                <div class="bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-2xl p-6 shadow-sm">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-teal-400 font-semibold">Course Textbook Connection</span>
+                            <h3 class="text-xl font-bold mt-1">Opportunity Recognition & Entrepreneurial Resourcefulness</h3>
+                            <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                                In ENT2000, we examine how <strong>Warby Parker</strong> disrupted a Luxottica-dominated industry by recognizing market friction, 
+                                and how <strong>Sara Blakely (Spanx)</strong> bootstrapped with $5,000 using extreme resourcefulness. Apply these foundational principles to your own venture.
+                            </p>
+                        </div>
+                        <i class="ph-duotone ph-lightbulb text-4xl text-amber-400 flex-shrink-0 ml-4"></i>
+                    </div>
+                </div>
+
+                <!-- Interactive Form Cards -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
+                    <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph ph-target text-teal-600"></i> The Core Opportunity & Problem Gap
+                    </h4>
+                    
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                            1. Validated Problem Statement (What specific friction exists in the market?)
+                        </label>
+                        <p class="text-xs text-slate-500 mb-2">Describe the acute pain point faced by your prospective users. Avoid pitching the solution yet.</p>
+                        <textarea id="m1_problem" rows="3" class="w-full text-sm rounded-lg border-slate-300 border p-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500" placeholder="e.g., College students struggle to find affordable, healthy meal prep options near campus during late study hours...">${appState.m1.problemStatement || ''}</textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                                2. Industry Inefficiencies (Warby Parker Model)
+                            </label>
+                            <textarea id="m1_inefficiencies" rows="3" class="w-full text-sm rounded-lg border-slate-300 border p-3 focus:ring-2 focus:ring-teal-500" placeholder="What structural flaw or middleman markup makes the current market broken?">${appState.m1.industryInfficiencies || ''}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                                3. The Unaddressed Opportunity Gap
+                            </label>
+                            <textarea id="m1_gap" rows="3" class="w-full text-sm rounded-lg border-slate-300 border p-3 focus:ring-2 focus:ring-teal-500" placeholder="Why have legacy competitors overlooked or failed to solve this?">${appState.m1.opportunityGap || ''}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mindset & Execution -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
+                    <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph ph-hand-coins text-amber-500"></i> Entrepreneurial Resourcefulness & Adaptability
+                    </h4>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                            <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
+                                Bootstrapping Strategy (The Spanx Principle)
+                            </label>
+                            <p class="text-xs text-slate-500 mb-2">If you only had $1,000–$5,000 in personal savings, how would you produce and validate your initial offering without external capital?</p>
+                            <textarea id="m1_resource" rows="3" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 bg-white focus:ring-2 focus:ring-teal-500" placeholder="e.g., Leveraging no-code website builders, manual delivery, free campus spaces...">${appState.m1.resourcefulnessPlan || ''}</textarea>
+                        </div>
+
+                        <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                            <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
+                                Persistence & Creative Funding (The Airbnb Cereal Box Model)
+                            </label>
+                            <p class="text-xs text-slate-500 mb-2">When traditional financing is blocked, what unconventional methods will you use to keep the venture alive?</p>
+                            <textarea id="m1_risk" rows="3" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 bg-white focus:ring-2 focus:ring-teal-500" placeholder="e.g., Pre-sales, event-based promotions, local community sponsorships...">${appState.m1.riskAdaptation || ''}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="saveModule1(true)" class="flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg shadow-sm transition-all text-sm">
+                        Save & Continue to Personas <i class="ph ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // MODULE 2: Personas & Segmentation
+        function renderModule2() {
+            const p = appState.m2.primaryPersona;
+            return `
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Textbook Anchor Card -->
+                <div class="bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-2xl p-6 shadow-sm">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-teal-400 font-semibold">Block 1: Customer Recognition</span>
+                            <h3 class="text-xl font-bold mt-1">Customer Personas & Jobs-to-be-Done (JTBD)</h3>
+                            <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                                Moving beyond simple demographics, the ENT2000 curriculum stresses <strong>Functional, Emotional, and Social Jobs</strong>, 
+                                as well as <strong>Anti-Personas</strong> to prevent feature bloat and ensure razor-sharp focus.
+                            </p>
+                        </div>
+                        <i class="ph-duotone ph-user-circle text-4xl text-teal-300 flex-shrink-0 ml-4"></i>
+                    </div>
+                </div>
+
+                <!-- Persona Builder -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="ph ph-identification-card text-teal-600"></i> Primary Target Persona Profile
+                        </h4>
+                        <span class="text-xs font-semibold px-2.5 py-1 bg-teal-50 text-teal-700 rounded-md">Desirability Anchor</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Persona Name / Archetype</label>
+                            <input type="text" id="m2_pname" value="${p.name || ''}" placeholder="e.g., Busy Campus Brian" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-teal-500" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Role / Occupation</label>
+                            <input type="text" id="m2_prole" value="${p.role || ''}" placeholder="e.g., Junior Pre-Med Student" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-teal-500" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Key Demographics & Behaviors</label>
+                            <input type="text" id="m2_pdemo" value="${p.demographics || ''}" placeholder="e.g., 20yo, commuters, $300/mo food budget" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-teal-500" />
+                        </div>
+                    </div>
+
+                    <!-- Jobs-to-be-Done Framework -->
+                    <div class="pt-2">
+                        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Jobs-to-be-Done (JTBD) Framework</h5>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="bg-amber-50/50 border border-amber-200/80 rounded-lg p-3.5">
+                                <span class="text-xs font-bold text-amber-900 flex items-center gap-1.5 mb-1.5">
+                                    <i class="ph-bold ph-wrench text-amber-600"></i> Functional Job
+                                </span>
+                                <p class="text-[11px] text-amber-800/80 mb-2">Practical task they need to achieve.</p>
+                                <textarea id="m2_pfunc" rows="3" class="w-full text-xs rounded border-amber-200 border p-2 bg-white focus:ring-2 focus:ring-amber-500" placeholder="e.g., Get healthy calories between classes in under 10 minutes...">${p.functionalJobs || ''}</textarea>
+                            </div>
+
+                            <div class="bg-rose-50/50 border border-rose-200/80 rounded-lg p-3.5">
+                                <span class="text-xs font-bold text-rose-900 flex items-center gap-1.5 mb-1.5">
+                                    <i class="ph-bold ph-heart text-rose-600"></i> Emotional Job
+                                </span>
+                                <p class="text-[11px] text-rose-800/80 mb-2">How they want to feel (or avoid feeling).</p>
+                                <textarea id="m2_pemo" rows="3" class="w-full text-xs rounded border-rose-200 border p-2 bg-white focus:ring-2 focus:ring-rose-500" placeholder="e.g., Feel energized, avoid guilt from fast food...">${p.emotionalJobs || ''}</textarea>
+                            </div>
+
+                            <div class="bg-blue-50/50 border border-blue-200/80 rounded-lg p-3.5">
+                                <span class="text-xs font-bold text-blue-900 flex items-center gap-1.5 mb-1.5">
+                                    <i class="ph-bold ph-users text-blue-600"></i> Social Job
+                                </span>
+                                <p class="text-[11px] text-blue-800/80 mb-2">How they want to be perceived by peers.</p>
+                                <textarea id="m2_psoc" rows="3" class="w-full text-xs rounded border-blue-200 border p-2 bg-white focus:ring-2 focus:ring-blue-500" placeholder="e.g., Perceived as disciplined, fit, and on top of their game...">${p.socialJobs || ''}</textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pains & Gains -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Critical Pain Points & Obstacles</label>
+                            <textarea id="m2_ppains" rows="2" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-teal-500" placeholder="What frustrates them most about existing solutions?">${p.painPoints || ''}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Expected Gains & Motivations</label>
+                            <textarea id="m2_pgains" rows="2" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-teal-500" placeholder="What positive outcome exceeds their expectations?">${p.gains || ''}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Anti-Persona & Multi-Segment -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph ph-shield-slash text-rose-500"></i> The Anti-Persona (Preventing Feature Bloat)
+                    </h4>
+                    <p class="text-xs text-slate-500">As taught in the advanced persona frameworks, who is explicitly <strong>NOT</strong> your target customer? Defining boundaries preserves focus.</p>
+                    <textarea id="m2_antipersona" rows="2" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-rose-500" placeholder="e.g., Casual cooks who want 2-hour gourmet culinary experiences and reject quick convenience meal kits...">${appState.m2.antiPersona || ''}</textarea>
+                </div>
+
+                <div class="flex justify-between">
+                    <button onclick="switchModule(0)" class="px-4 py-2 text-slate-600 hover:text-slate-900 text-sm font-semibold">
+                        <i class="ph ph-arrow-left"></i> Back to Mindset
+                    </button>
+                    <button onclick="saveModule2(true)" class="flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg shadow-sm text-sm">
+                        Save & Continue to Journey Map <i class="ph ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // MODULE 3: Customer Journey Mapping
+        function renderModule3() {
+            return `
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Textbook Anchor Card -->
+                <div class="bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-2xl p-6 shadow-sm">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-teal-400 font-semibold">Block 1: Customer Alignment</span>
+                            <h3 class="text-xl font-bold mt-1">Customer Journey Mapping & Moments of Truth</h3>
+                            <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                                Airbnb famously used journey mapping to realize that the gap between <em>booking and arrival</em> was filled with customer anxiety, 
+                                prompting proactive host communication. Map your customer's 5-stage lifecycle.
+                            </p>
+                        </div>
+                        <i class="ph-duotone ph-map-trifold text-4xl text-teal-300 flex-shrink-0 ml-4"></i>
+                    </div>
+                </div>
+
+                <!-- Journey Grid -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <h4 class="text-base font-bold text-slate-900 flex items-center justify-between">
+                        <span class="flex items-center gap-2"><i class="ph ph-steps text-teal-600"></i> End-to-End Customer Touchpoints</span>
+                        <span class="text-xs text-slate-400 font-normal">Stages: Awareness → Advocacy</span>
+                    </h4>
+
+                    <div class="space-y-4">
+                        ${appState.m3.journeyStages.map((stage, idx) => `
+                            <div class="p-4 rounded-lg border border-slate-200 bg-slate-50/50 space-y-3">
+                                <div class="flex items-center justify-between border-b border-slate-200/60 pb-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-6 h-6 rounded-full bg-teal-600 text-white text-xs font-bold flex items-center justify-center">${idx + 1}</span>
+                                        <span class="font-bold text-sm text-slate-800">${stage.stage}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs text-slate-500 font-medium">Emotional State:</span>
+                                        <select id="m3_emotion_${idx}" class="text-xs rounded border border-slate-300 bg-white p-1 font-medium text-slate-700">
+                                            <option ${stage.emotions === 'Anxious/Frustrated' ? 'selected' : ''}>Anxious/Frustrated</option>
+                                            <option ${stage.emotions === 'Neutral' ? 'selected' : ''}>Neutral</option>
+                                            <option ${stage.emotions === 'Interested' ? 'selected' : ''}>Interested</option>
+                                            <option ${stage.emotions === 'Excited' ? 'selected' : ''}>Excited</option>
+                                            <option ${stage.emotions === 'Satisfied' ? 'selected' : ''}>Satisfied</option>
+                                            <option ${stage.emotions === 'Delighted' ? 'selected' : ''}>Delighted</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Key Touchpoint / Channel</label>
+                                        <input type="text" id="m3_touch_${idx}" value="${stage.touchpoint || ''}" placeholder="e.g., Instagram Ad, Kiosk, App" class="w-full text-xs rounded border border-slate-300 p-2 bg-white" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Identified Pain Point / Friction</label>
+                                        <input type="text" id="m3_pain_${idx}" value="${stage.painPoint || ''}" placeholder="e.g., Unclear pricing, slow load" class="w-full text-xs rounded border-slate-300 border p-2 bg-white" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Opportunity for Delight / Innovation</label>
+                                        <input type="text" id="m3_opp_${idx}" value="${stage.opportunity || ''}" placeholder="e.g., 1-click checkout, text alert" class="w-full text-xs rounded border-slate-300 border p-2 bg-white" />
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Moments of Truth & Future State -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph ph-sparkle text-amber-500"></i> The "Moment of Truth" & Future-State Design
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Critical Moment of Truth</label>
+                            <p class="text-xs text-slate-500 mb-1.5">Where is the exact make-or-break moment where a customer decides to buy/stay or churn?</p>
+                            <textarea id="m3_mot" rows="3" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-teal-500" placeholder="e.g., The first 3 minutes of unboxing or first login onboarding...">${appState.m3.momentOfTruth || ''}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Future-State Journey Vision (Amazon Model)</label>
+                            <p class="text-xs text-slate-500 mb-1.5">What is the aspirational, zero-friction experience you aim to build within 1–2 years?</p>
+                            <textarea id="m3_future" rows="3" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-teal-500" placeholder="e.g., Predictive auto-delivery based on calendar schedule without manual ordering...">${appState.m3.futureStateVision || ''}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between">
+                    <button onclick="switchModule(1)" class="px-4 py-2 text-slate-600 hover:text-slate-900 text-sm font-semibold">
+                        <i class="ph ph-arrow-left"></i> Back to Personas
+                    </button>
+                    <button onclick="saveModule3(true)" class="flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg shadow-sm text-sm">
+                        Save & Continue to Prototyping <i class="ph ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // MODULE 4: Value Prototyping (Block 2)
+        function renderModule4() {
+            return `
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Textbook Anchor Card -->
+                <div class="bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-2xl p-6 shadow-sm">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-teal-400 font-semibold">Block 2: Value Generation & Prototyping</span>
+                            <h3 class="text-xl font-bold mt-1">Perception vs. Simulation of Value</h3>
+                            <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                                ENT2000 distinguishes between testing <strong>Perception of Value</strong> (Critical Experience Prototype: Wizard of Oz, landing pages, emotional desirability) 
+                                and <strong>Simulation of Value</strong> (Critical Function Prototype: technical feasibility, core algorithm, operational delivery).
+                            </p>
+                        </div>
+                        <i class="ph-duotone ph-cube text-4xl text-teal-300 flex-shrink-0 ml-4"></i>
+                    </div>
+                </div>
+
+                <!-- Dual Prototyping Canvas -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Perception Prototype -->
+                    <div class="bg-white rounded-xl border border-amber-200 p-6 shadow-sm space-y-4">
+                        <div class="flex items-center gap-2 text-amber-800 font-bold border-b border-amber-100 pb-2">
+                            <i class="ph-bold ph-eye text-lg text-amber-600"></i>
+                            <h4>1. Critical Experience Prototype</h4>
+                        </div>
+                        <p class="text-xs text-slate-500">Tests <em>Desirability</em>: Will customers believe in and desire the value proposition before full development?</p>
+                        
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Prototype Approach</label>
+                            <select id="m4_exp_type" class="w-full text-xs rounded border border-slate-300 p-2.5 bg-white font-medium">
+                                <option ${appState.m4.experienceProtoType === 'Landing Page MVP (Demand Test)' ? 'selected' : ''}>Landing Page MVP (Demand Test)</option>
+                                <option ${appState.m4.experienceProtoType === 'Wizard of Oz (Manual behind scenes)' ? 'selected' : ''}>Wizard of Oz (Manual behind scenes)</option>
+                                <option ${appState.m4.experienceProtoType === 'Concierge MVP (High-touch manual service)' ? 'selected' : ''}>Concierge MVP (High-touch manual service)</option>
+                                <option ${appState.m4.experienceProtoType === 'Video Demo / Pitch Simulation (Dropbox Model)' ? 'selected' : ''}>Video Demo / Pitch Simulation (Dropbox Model)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Core Hypothesis Tested</label>
+                            <textarea id="m4_exp_hypo" rows="3" class="w-full text-xs rounded border border-slate-300 p-2.5 focus:ring-2 focus:ring-amber-500" placeholder="e.g., At least 15% of website visitors will click 'Pre-Order Now' at a $29 price point...">${appState.m4.experienceHypothesis || ''}</textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Target Validation Metrics</label>
+                            <input type="text" id="m4_exp_metrics" value="${appState.m4.experienceMetrics || ''}" placeholder="e.g., Conversion rate > 12%, 50 email waitlists" class="w-full text-xs rounded border border-slate-300 p-2" />
+                        </div>
+                    </div>
+
+                    <!-- Simulation Prototype -->
+                    <div class="bg-white rounded-xl border border-blue-200 p-6 shadow-sm space-y-4">
+                        <div class="flex items-center gap-2 text-blue-800 font-bold border-b border-blue-100 pb-2">
+                            <i class="ph-bold ph-gear text-lg text-blue-600"></i>
+                            <h4>2. Critical Function Prototype</h4>
+                        </div>
+                        <p class="text-xs text-slate-500">Tests <em>Feasibility</em>: Can we actually build and deliver the core functionality at acceptable cost?</p>
+                        
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Technical Delivery Mechanism</label>
+                            <input type="text" id="m4_func_type" value="${appState.m4.functionProtoType || ''}" placeholder="e.g., Python backend script, 3D printed physical casing" class="w-full text-xs rounded border border-slate-300 p-2.5 bg-white font-medium" />
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Core Technical Feasibility Hypothesis</label>
+                            <textarea id="m4_func_hypo" rows="3" class="w-full text-xs rounded border border-slate-300 p-2.5 focus:ring-2 focus:ring-blue-500" placeholder="e.g., The algorithm matches meal inventory with supplier delivery in < 30 seconds...">${appState.m4.functionHypothesis || ''}</textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Engineering / Operational Feasibility Criteria</label>
+                            <input type="text" id="m4_func_metrics" value="${appState.m4.functionMetrics || ''}" placeholder="e.g., 99.5% uptime, 0 errors in ordering workflow" class="w-full text-xs rounded border border-slate-300 p-2" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between">
+                    <button onclick="switchModule(2)" class="px-4 py-2 text-slate-600 hover:text-slate-900 text-sm font-semibold">
+                        <i class="ph ph-arrow-left"></i> Back to Journey Map
+                    </button>
+                    <button onclick="saveModule4(true)" class="flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg shadow-sm text-sm">
+                        Save & Continue to Alpha Testing <i class="ph ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // MODULE 5: Alpha Testing & Voice of Customer (Block 3)
+        function renderModule5() {
+            return `
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Textbook Anchor Card -->
+                <div class="bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-2xl p-6 shadow-sm">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-teal-400 font-semibold">Block 3: Design, Testing & Iteration</span>
+                            <h3 class="text-xl font-bold mt-1">Alpha Testing & Voice of Customer (VoC)</h3>
+                            <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                                Learn from the <strong>Slack / Tiny Speck</strong> case study: when Glitch failed, they analyzed internal user feedback, 
+                                pivoted ruthlessly, and turned their internal messaging tool into a multi-billion dollar platform.
+                            </p>
+                        </div>
+                        <i class="ph-duotone ph-git-commit text-4xl text-teal-300 flex-shrink-0 ml-4"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
+                    <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph ph-flask text-teal-600"></i> Alpha Testing Protocol Design
+                    </h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Testing Method</label>
+                            <select id="m5_test_method" class="w-full text-xs rounded border border-slate-300 p-2.5 bg-white font-medium">
+                                <option>Dogfooding (Internal Team Stress Test)</option>
+                                <option>Structured Usability Labs (Task-based observation)</option>
+                                <option>Closed Cohort Alpha (5-10 trusted early adopters)</option>
+                                <option>Compatibility & Stress Testing</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Participant Recruitment Profile</label>
+                            <input type="text" id="m5_participants" value="${appState.m5.testParticipants || ''}" placeholder="e.g., 5 students matching our Brian persona" class="w-full text-xs rounded border border-slate-300 p-2.5" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Voice of Customer (VoC) Collection Framework</label>
+                        <p class="text-xs text-slate-500 mb-1.5">How will you capture quantitative feedback (CSAT/NPS) and qualitative feedback (interviews, recorded sessions)?</p>
+                        <textarea id="m5_voc" rows="3" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-teal-500" placeholder="e.g., Post-task 5-question survey, 15-minute retrospective interviews...">${appState.m5.vocCollectionStrategy || ''}</textarea>
+                    </div>
+
+                    <div class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2 flex items-center gap-1.5">
+                            <i class="ph ph-arrows-clockwise text-teal-600"></i> The "Pivot or Persevere" Decision Framework
+                        </h5>
+                        <p class="text-xs text-slate-500 mb-2">What feedback signal will tell you it's time to refine features versus when to execute an architectural pivot?</p>
+                        <textarea id="m5_iteration" rows="2" class="w-full text-xs rounded border border-slate-300 p-2 bg-white" placeholder="e.g., If >40% users fail onboarding task #2, redesign the flow; if no willingness to pay, pivot to B2B employer model...">${appState.m5.iterationPlan || ''}</textarea>
+                    </div>
+                </div>
+
+                <div class="flex justify-between">
+                    <button onclick="switchModule(3)" class="px-4 py-2 text-slate-600 hover:text-slate-900 text-sm font-semibold">
+                        <i class="ph ph-arrow-left"></i> Back to Prototyping
+                    </button>
+                    <button onclick="saveModule5(true)" class="flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg shadow-sm text-sm">
+                        Save & Continue to Business Model <i class="ph ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // MODULE 6: Business Model Canvas (Viability)
+        function renderModule6() {
+            const b = appState.m6.bmc;
+            return `
+            <div class="max-w-5xl mx-auto space-y-6">
+                <!-- Textbook Anchor Card -->
+                <div class="bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-2xl p-6 shadow-sm">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-teal-400 font-semibold">Block 2 & 4: Business Model & Viability</span>
+                            <h3 class="text-xl font-bold mt-1">The Business Model Canvas (BMC) & Unit Economics</h3>
+                            <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                                A sustainable venture requires economic viability. Synthesize your 9 building blocks and define your unit economics (Cost per Acquisition vs Lifetime Value).
+                            </p>
+                        </div>
+                        <i class="ph-duotone ph-grid-four text-4xl text-teal-300 flex-shrink-0 ml-4"></i>
+                    </div>
+                </div>
+
+                <!-- 9-Box BMC Grid -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+                    <h4 class="text-sm font-bold uppercase tracking-wider text-slate-700 mb-4 flex items-center gap-2">
+                        <i class="ph ph-squares-four text-teal-600"></i> 9-Block Interactive Canvas
+                    </h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                        <!-- Key Partners -->
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg flex flex-col justify-between">
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">1. Key Partners</label>
+                            <textarea id="bmc_partners" rows="5" class="w-full text-xs rounded border border-slate-300 p-1.5 bg-white" placeholder="Suppliers, universities, logistics...">${b.keyPartners || ''}</textarea>
+                        </div>
+
+                        <!-- Activities & Resources -->
+                        <div class="space-y-3">
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">2. Key Activities</label>
+                                <textarea id="bmc_activities" rows="2" class="w-full text-xs rounded border border-slate-300 p-1.5 bg-white" placeholder="Menu curation, app dev...">${b.keyActivities || ''}</textarea>
+                            </div>
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">6. Key Resources</label>
+                                <textarea id="bmc_resources" rows="2" class="w-full text-xs rounded border border-slate-300 p-1.5 bg-white" placeholder="Kitchen space, brand IP...">${b.keyResources || ''}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- Value Propositions -->
+                        <div class="p-3 bg-teal-50/60 border border-teal-200 rounded-lg flex flex-col justify-between">
+                            <label class="block text-[11px] font-bold text-teal-900 uppercase mb-1">3. Value Proposition</label>
+                            <textarea id="bmc_valprop" rows="5" class="w-full text-xs rounded border border-teal-300 p-1.5 bg-white font-medium" placeholder="Unique bundle of value, convenience, price...">${b.valuePropositions || ''}</textarea>
+                        </div>
+
+                        <!-- Customer Relationships & Channels -->
+                        <div class="space-y-3">
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">4. Relationships</label>
+                                <textarea id="bmc_rel" rows="2" class="w-full text-xs rounded border border-slate-300 p-1.5 bg-white" placeholder="Community, automated loyalty...">${b.customerRelationships || ''}</textarea>
+                            </div>
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">7. Channels</label>
+                                <textarea id="bmc_channels" rows="2" class="w-full text-xs rounded border border-slate-300 p-1.5 bg-white" placeholder="Direct app, campus kiosks...">${b.channels || ''}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- Customer Segments -->
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg flex flex-col justify-between">
+                            <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">5. Customer Segments</label>
+                            <textarea id="bmc_segments" rows="5" class="w-full text-xs rounded border border-slate-300 p-1.5 bg-white" placeholder="Commuter students, busy faculty...">${b.customerSegments || ''}</textarea>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Cost & Revenue -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                        <div class="p-3 bg-rose-50/50 border border-rose-200 rounded-lg">
+                            <label class="block text-[11px] font-bold text-rose-900 uppercase mb-1">8. Cost Structure (Fixed & Variable)</label>
+                            <textarea id="bmc_costs" rows="2" class="w-full text-xs rounded border border-rose-200 p-1.5 bg-white" placeholder="COGS, packaging, app maintenance, marketing...">${b.costStructure || ''}</textarea>
+                        </div>
+                        <div class="p-3 bg-emerald-50/50 border border-emerald-200 rounded-lg">
+                            <label class="block text-[11px] font-bold text-emerald-900 uppercase mb-1">9. Revenue Streams & Pricing Model</label>
+                            <textarea id="bmc_revenue" rows="2" class="w-full text-xs rounded border border-emerald-200 p-1.5 bg-white" placeholder="Direct meal sales, weekly subscription tiers...">${b.revenueStreams || ''}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between">
+                    <button onclick="switchModule(4)" class="px-4 py-2 text-slate-600 hover:text-slate-900 text-sm font-semibold">
+                        <i class="ph ph-arrow-left"></i> Back to Alpha Testing
+                    </button>
+                    <button onclick="saveModule6(true)" class="flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg shadow-sm text-sm">
+                        Save & Continue to Ecosystem <i class="ph ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // MODULE 7: Ecosystem & Stakeholder Dynamics (Block 5)
+        function renderModule7() {
+            return `
+            <div class="max-w-4xl mx-auto space-y-6">
+                <!-- Textbook Anchor Card -->
+                <div class="bg-gradient-to-r from-teal-900 to-slate-900 text-white rounded-2xl p-6 shadow-sm">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-teal-400 font-semibold">Block 5: Entrepreneurial Ecosystem</span>
+                            <h3 class="text-xl font-bold mt-1">Stakeholder Mapping & Ecosystem Salience</h3>
+                            <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                                In the <strong>GreenSpark</strong> clean energy case study, great technology failed because the founders ignored building inspectors, 
+                                installers, and suppliers. Map your entire ecosystem to anticipate friction and harness network effects.
+                            </p>
+                        </div>
+                        <i class="ph-duotone ph-tree-structure text-4xl text-teal-300 flex-shrink-0 ml-4"></i>
+                    </div>
+                </div>
+
+                <!-- Ecosystem Categories -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph ph-share-network text-teal-600"></i> The 4 Ecosystem Quadrants
+                    </h4>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
+                            <label class="block text-xs font-bold text-slate-800 uppercase mb-1">1. Market Stakeholders</label>
+                            <p class="text-[11px] text-slate-500 mb-1.5">Direct buyers, distribution channels, suppliers, and competitors.</p>
+                            <textarea id="m7_market" rows="2" class="w-full text-xs rounded border border-slate-300 p-2 bg-white" placeholder="e.g., Campus dining, packaging vendors...">${appState.m7.marketStakeholders || ''}</textarea>
+                        </div>
+
+                        <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
+                            <label class="block text-xs font-bold text-slate-800 uppercase mb-1">2. Regulators & Standards (The Blind Spot)</label>
+                            <p class="text-[11px] text-slate-500 mb-1.5">Health departments, university administrators, legal permits.</p>
+                            <textarea id="m7_reg" rows="2" class="w-full text-xs rounded border border-slate-300 p-2 bg-white" placeholder="e.g., Food handling certifications, campus commercial permits...">${appState.m7.regulatorsStandards || ''}</textarea>
+                        </div>
+
+                        <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
+                            <label class="block text-xs font-bold text-slate-800 uppercase mb-1">3. Talent & Support Infrastructure</label>
+                            <p class="text-[11px] text-slate-500 mb-1.5">Student staff, local incubators, faculty advisors, mentors.</p>
+                            <textarea id="m7_talent" rows="2" class="w-full text-xs rounded border border-slate-300 p-2 bg-white" placeholder="e.g., FSW Innovation Lab, student chef club...">${appState.m7.talentSuppliers || ''}</textarea>
+                        </div>
+
+                        <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
+                            <label class="block text-xs font-bold text-slate-800 uppercase mb-1">4. Capital & Crowdfunding Sources</label>
+                            <p class="text-[11px] text-slate-500 mb-1.5">Kickstarter crowdfunding, collegiate grants, angel investors.</p>
+                            <textarea id="m7_investors" rows="2" class="w-full text-xs rounded border border-slate-300 p-2 bg-white" placeholder="e.g., Kickstarter campaign, collegiate pitch competition grant...">${appState.m7.investorsFunders || ''}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mitchell Salience & Network Effects -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph ph-lightning text-amber-500"></i> Network Effects & Salience Prioritization
+                    </h4>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Network Effects Growth Strategy (The Shopify / Uber Model)</label>
+                        <p class="text-xs text-slate-500 mb-1.5">How does each additional customer or partner make your ecosystem more valuable for everyone else?</p>
+                        <textarea id="m7_network" rows="2" class="w-full text-sm rounded-lg border-slate-300 border p-2.5 focus:ring-2 focus:ring-teal-500" placeholder="e.g., More student subscriptions allow local restaurants to discount bulk ingredients, driving lower prices for all...">${appState.m7.networkEffectsStrategy || ''}</textarea>
+                    </div>
+                </div>
+
+                <div class="flex justify-between">
+                    <button onclick="switchModule(5)" class="px-4 py-2 text-slate-600 hover:text-slate-900 text-sm font-semibold">
+                        <i class="ph ph-arrow-left"></i> Back to Business Model
+                    </button>
+                    <button onclick="saveModule7(true)" class="flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg shadow-sm text-sm">
+                        Save & View Final Pitch Synthesizer <i class="ph ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // MODULE 8: Final Pitch Synthesizer & AI Research Dossier
+        function renderModule8() {
+            const m = appState;
+            return `
+            <div class="max-w-4xl mx-auto space-y-8">
+                <!-- Summary Banner -->
+                <div class="bg-gradient-to-r from-teal-900 via-slate-900 to-indigo-950 text-white rounded-2xl p-8 shadow-md">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-teal-400 font-bold">Capstone Portfolio Synthesis</span>
+                            <h2 class="text-2xl font-extrabold mt-1">${m.ventureName || 'Untitled Venture'}</h2>
+                            <p class="text-sm text-slate-300 mt-1">Synthesizing the 3 Pillars of Entrepreneurship for ENT2000</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="window.print()" class="px-4 py-2 bg-white text-slate-900 font-bold text-xs rounded-lg shadow-sm hover:bg-slate-100 transition-colors flex items-center gap-1.5">
+                                <i class="ph ph-printer"></i> Print Pitch Dossier
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- The 3 Pillars Dossier -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Pillar 1: Desirability -->
+                    <div class="bg-white rounded-xl border-t-4 border-amber-500 border-x border-b border-slate-200 p-5 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                                <i class="ph-fill ph-heart text-amber-500"></i> 1. Desirability
+                            </h4>
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 bg-amber-100 text-amber-800 rounded">People Want It</span>
+                        </div>
+                        <div class="text-xs text-slate-600 space-y-2 border-t border-slate-100 pt-3">
+                            <p><strong>Target Persona:</strong> ${m.m2.primaryPersona.name || 'Not defined'}</p>
+                            <p><strong>Functional Need:</strong> ${m.m2.primaryPersona.functionalJobs || 'Not defined'}</p>
+                            <p><strong>Moment of Truth:</strong> ${m.m3.momentOfTruth || 'Not defined'}</p>
+                            <p><strong>Exp. Prototype:</strong> ${m.m4.experienceProtoType}</p>
+                        </div>
+                    </div>
+
+                    <!-- Pillar 2: Feasibility -->
+                    <div class="bg-white rounded-xl border-t-4 border-blue-500 border-x border-b border-slate-200 p-5 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                                <i class="ph-fill ph-gear text-blue-500"></i> 2. Feasibility
+                            </h4>
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 bg-blue-100 text-blue-800 rounded">We Can Deliver</span>
+                        </div>
+                        <div class="text-xs text-slate-600 space-y-2 border-t border-slate-100 pt-3">
+                            <p><strong>Core Tech Spec:</strong> ${m.m4.functionProtoType || 'Not defined'}</p>
+                            <p><strong>Alpha Testing:</strong> ${m.m5.alphaTestingMethod}</p>
+                            <p><strong>Key Partners:</strong> ${m.m6.bmc.keyPartners || 'Not defined'}</p>
+                            <p><strong>Regulators:</strong> ${m.m7.regulatorsStandards || 'Not defined'}</p>
+                        </div>
+                    </div>
+
+                    <!-- Pillar 3: Viability -->
+                    <div class="bg-white rounded-xl border-t-4 border-emerald-500 border-x border-b border-slate-200 p-5 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                                <i class="ph-fill ph-currency-circle-dollar text-emerald-500"></i> 3. Viability
+                            </h4>
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded">Economically Sound</span>
+                        </div>
+                        <div class="text-xs text-slate-600 space-y-2 border-t border-slate-100 pt-3">
+                            <p><strong>Revenue Model:</strong> ${m.m6.bmc.revenueStreams || 'Not defined'}</p>
+                            <p><strong>Cost Structure:</strong> ${m.m6.bmc.costStructure || 'Not defined'}</p>
+                            <p><strong>Bootstrapping:</strong> ${m.m1.resourcefulnessPlan || 'Not defined'}</p>
+                            <p><strong>Network Effect:</strong> ${m.m7.networkEffectsStrategy || 'Not defined'}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 10-Slide Pitch Outline Alignment Guide -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph ph-presentation text-teal-600"></i> 10-Slide Presentation Pitch Blueprint
+                    </h3>
+                    <p class="text-xs text-slate-500">Your final ENT2000 pitch deck matches these exact mapped sections from your simulation exercises:</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="font-bold text-slate-800">Slide 1: Title & Venture Identity</span>
+                            <p class="text-slate-500 mt-1">${m.ventureName || 'Venture Name'} — Tagline & Founder Bio</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="font-bold text-slate-800">Slide 2: Problem & Inefficiency</span>
+                            <p class="text-slate-500 mt-1">${(m.m1.problemStatement || '').slice(0, 80)}...</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="font-bold text-slate-800">Slide 3: Persona & JTBD Insights</span>
+                            <p class="text-slate-500 mt-1">${m.m2.primaryPersona.name || 'Persona'} (Functional/Social Jobs)</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="font-bold text-slate-800">Slide 4: Journey Map & Moment of Truth</span>
+                            <p class="text-slate-500 mt-1">5 Journey touchpoints + Moments of Truth</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="font-bold text-slate-800">Slide 5: Value Proposition & Solution</span>
+                            <p class="text-slate-500 mt-1">${(m.m6.bmc.valuePropositions || '').slice(0, 80)}...</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="font-bold text-slate-800">Slide 6: Desirability Validation (MVP)</span>
+                            <p class="text-slate-500 mt-1">${m.m4.experienceProtoType} & customer feedback</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="font-bold text-slate-800">Slide 7: Feasibility & Alpha Testing</span>
+                            <p class="text-slate-500 mt-1">${m.m4.functionProtoType} & Technical Roadmap</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="font-bold text-slate-800">Slide 8: Business Model & Viability</span>
+                            <p class="text-slate-500 mt-1">9-Box Canvas, Unit economics & Pricing</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="font-bold text-slate-800">Slide 9: Ecosystem & Stakeholder Bridges</span>
+                            <p class="text-slate-500 mt-1">Quadrants, Mitchell Salience, Network Effects</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="font-bold text-slate-800">Slide 10: Call to Action & Milestones</span>
+                            <p class="text-slate-500 mt-1">Bootstrapping, funding needs & 90-day execution plan</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Research Prompts Documentation (Assignment Step 4 & 7) -->
+                <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h4 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="ph ph-robot text-teal-600"></i> AI-Assisted Research Documentation (5 Required Prompts)
+                        </h4>
+                        <span class="text-xs text-slate-400">APA 7th Format Compliance</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Record the 5 generative AI prompts you engineered for this venture, noting the tool and insights gained:</p>
+
+                    <div class="space-y-3">
+                        ${[0, 1, 2, 3, 4].map(i => `
+                            <div class="p-3.5 bg-slate-50 rounded-lg border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div class="md:col-span-1">
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Prompt ${i+1} Engineered</label>
+                                    <textarea id="ai_prompt_${i}" rows="2" class="w-full text-xs rounded border border-slate-300 p-1.5 bg-white font-mono" placeholder="Prompt text...">${m.m8.aiPrompts[i] ? m.m8.aiPrompts[i].prompt : ''}</textarea>
+                                </div>
+                                <div class="md:col-span-1">
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Insights Gained</label>
+                                    <textarea id="ai_insight_${i}" rows="2" class="w-full text-xs rounded border border-slate-300 p-1.5 bg-white" placeholder="Key takeaways applied...">${m.m8.aiPrompts[i] ? m.m8.aiPrompts[i].insights : ''}</textarea>
+                                </div>
+                                <div class="md:col-span-1">
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tool & Citation (APA 7th)</label>
+                                    <input type="text" id="ai_attr_${i}" value="${m.m8.aiPrompts[i] ? m.m8.aiPrompts[i].attribution : ''}" placeholder="e.g., OpenAI. (2024). ChatGPT (GPT-4) [LLM]" class="w-full text-xs rounded border border-slate-300 p-1.5 bg-white" />
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="flex justify-between pb-12">
+                    <button onclick="switchModule(6)" class="px-4 py-2 text-slate-600 hover:text-slate-900 text-sm font-semibold">
+                        <i class="ph ph-arrow-left"></i> Back to Ecosystem
+                    </button>
+                    <button onclick="saveModule8()" class="flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg shadow-sm text-sm">
+                        <i class="ph ph-floppy-disk"></i> Save Complete Dossier
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // ==========================================
+        // DATA EVENT HANDLERS & INITIALIZATION
+        // ==========================================
+
+        function attachModuleEvents() {
+            // General venture name input
+            const vInput = document.getElementById('ventureNameInput');
+            if (vInput) {
+                vInput.value = appState.ventureName || '';
+                vInput.oninput = (e) => {
+                    appState.ventureName = e.target.value;
+                    saveData();
+                };
+            }
+        }
+
+        function saveModule1(advance = false) {
+            appState.m1.problemStatement = document.getElementById('m1_problem').value;
+            appState.m1.industryInfficiencies = document.getElementById('m1_inefficiencies').value;
+            appState.m1.opportunityGap = document.getElementById('m1_gap').value;
+            appState.m1.resourcefulnessPlan = document.getElementById('m1_resource').value;
+            appState.m1.riskAdaptation = document.getElementById('m1_risk').value;
+            saveData();
+            if (advance) switchModule(1);
+        }
+
+        function saveModule2(advance = false) {
+            appState.m2.primaryPersona.name = document.getElementById('m2_pname').value;
+            appState.m2.primaryPersona.role = document.getElementById('m2_prole').value;
+            appState.m2.primaryPersona.demographics = document.getElementById('m2_pdemo').value;
+            appState.m2.primaryPersona.functionalJobs = document.getElementById('m2_pfunc').value;
+            appState.m2.primaryPersona.emotionalJobs = document.getElementById('m2_pemo').value;
+            appState.m2.primaryPersona.socialJobs = document.getElementById('m2_psoc').value;
+            appState.m2.primaryPersona.painPoints = document.getElementById('m2_ppains').value;
+            appState.m2.primaryPersona.gains = document.getElementById('m2_pgains').value;
+            appState.m2.antiPersona = document.getElementById('m2_antipersona').value;
+            saveData();
+            if (advance) switchModule(2);
+        }
+
+        function saveModule3(advance = false) {
+            for (let i = 0; i < 5; i++) {
+                appState.m3.journeyStages[i].emotions = document.getElementById(`m3_emotion_${i}`).value;
+                appState.m3.journeyStages[i].touchpoint = document.getElementById(`m3_touch_${i}`).value;
+                appState.m3.journeyStages[i].painPoint = document.getElementById(`m3_pain_${i}`).value;
+                appState.m3.journeyStages[i].opportunity = document.getElementById(`m3_opp_${i}`).value;
+            }
+            appState.m3.momentOfTruth = document.getElementById('m3_mot').value;
+            appState.m3.futureStateVision = document.getElementById('m3_future').value;
+            saveData();
+            if (advance) switchModule(3);
+        }
+
+        function saveModule4(advance = false) {
+            appState.m4.experienceProtoType = document.getElementById('m4_exp_type').value;
+            appState.m4.experienceHypothesis = document.getElementById('m4_exp_hypo').value;
+            appState.m4.experienceMetrics = document.getElementById('m4_exp_metrics').value;
+            appState.m4.functionProtoType = document.getElementById('m4_func_type').value;
+            appState.m4.functionHypothesis = document.getElementById('m4_func_hypo').value;
+            appState.m4.functionMetrics = document.getElementById('m4_func_metrics').value;
+            saveData();
+            if (advance) switchModule(4);
+        }
+
+        function saveModule5(advance = false) {
+            appState.m5.alphaTestingMethod = document.getElementById('m5_test_method').value;
+            appState.m5.testParticipants = document.getElementById('m5_participants').value;
+            appState.m5.vocCollectionStrategy = document.getElementById('m5_voc').value;
+            appState.m5.iterationPlan = document.getElementById('m5_iteration').value;
+            saveData();
+            if (advance) switchModule(5);
+        }
+
+        function saveModule6(advance = false) {
+            appState.m6.bmc.keyPartners = document.getElementById('bmc_partners').value;
+            appState.m6.bmc.keyActivities = document.getElementById('bmc_activities').value;
+            appState.m6.bmc.keyResources = document.getElementById('bmc_resources').value;
+            appState.m6.bmc.valuePropositions = document.getElementById('bmc_valprop').value;
+            appState.m6.bmc.customerRelationships = document.getElementById('bmc_rel').value;
+            appState.m6.bmc.channels = document.getElementById('bmc_channels').value;
+            appState.m6.bmc.customerSegments = document.getElementById('bmc_segments').value;
+            appState.m6.bmc.costStructure = document.getElementById('bmc_costs').value;
+            appState.m6.bmc.revenueStreams = document.getElementById('bmc_revenue').value;
+            saveData();
+            if (advance) switchModule(6);
+        }
+
+        function saveModule7(advance = false) {
+            appState.m7.marketStakeholders = document.getElementById('m7_market').value;
+            appState.m7.regulatorsStandards = document.getElementById('m7_reg').value;
+            appState.m7.talentSuppliers = document.getElementById('m7_talent').value;
+            appState.m7.investorsFunders = document.getElementById('m7_investors').value;
+            appState.m7.networkEffectsStrategy = document.getElementById('m7_network').value;
+            saveData();
+            if (advance) switchModule(7);
+        }
+
+        function saveModule8() {
+            for (let i = 0; i < 5; i++) {
+                appState.m8.aiPrompts[i] = {
+                    prompt: document.getElementById(`ai_prompt_${i}`).value,
+                    insights: document.getElementById(`ai_insight_${i}`).value,
+                    attribution: document.getElementById(`ai_attr_${i}`).value
+                };
+            }
+            saveData();
+            alert("Entire Venture Dossier and Final Pitch Synthesis saved!");
+        }
+
+        function initVentureHeader() {
+            const vInput = document.getElementById('ventureNameInput');
+            if (vInput) {
+                vInput.value = appState.ventureName || '';
+            }
+        }
+
+        // Window startup
+        window.onload = function() {
+            initVentureHeader();
+            switchModule(0);
+        };
+    </script>
+</body>
+</html>
